@@ -211,3 +211,31 @@ export async function submitReview(data: {
     googleUrl: googleUrl ?? undefined,
   }
 }
+
+export async function changeMyBarber(queueEntryId: string, newBarberId: string) {
+  const clientId = await requireSession()
+  const supabase = await createServiceClient()
+
+  const { data: entry } = await supabase
+    .from("queue_entries")
+    .select("id")
+    .eq("id", queueEntryId)
+    .eq("client_id", clientId)
+    .eq("status", "waiting")
+    .maybeSingle()
+
+  if (!entry) {
+    return { success: false, error: "Turno no encontrado o ya atendido" }
+  }
+
+  const { error } = await supabase
+    .from("queue_entries")
+    .update({ barber_id: newBarberId })
+    .eq("id", queueEntryId)
+
+  if (error) {
+    return { success: false, error: "Error al cambiar barbero" }
+  }
+
+  return { success: true }
+}
